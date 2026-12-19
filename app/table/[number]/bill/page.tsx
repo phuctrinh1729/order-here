@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { timeVN } from "@/lib/bills";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import AutoRefresh from "@/components/AutoRefresh";
@@ -70,7 +71,7 @@ export default async function BillPage({
                 <span>
                   Đơn {idx + 1} · {STATUS_LABEL[o.status] ?? o.status}
                 </span>
-                <span>{o.createdAt.toLocaleTimeString("vi-VN")}</span>
+                <span>{timeVN(o.createdAt)}</span>
               </div>
               <ul className="space-y-1">
                 {o.items.map((it) => (

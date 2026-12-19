@@ -22,6 +22,17 @@ model RestaurantTable {
   sessions Session[]
 }
 
+model Session {
+  id        String          @id
+  tableId   String
+  table     RestaurantTable @relation(fields: [tableId], references: [id])
+  createdAt DateTime        @default(now())
+  orders    Order[]
+  payments  Payment[]
+
+  @@index([tableId])
+}
+
 model Order {
   id        String          @id @default(cuid())
   tableId   String
@@ -44,12 +55,13 @@ model OrderItem {
   qty     Int
 }
 
-model Session {
-  id        String          @id
-  tableId   String
-  table     RestaurantTable @relation(fields: [tableId], references: [id])
-  createdAt DateTime        @default(now())
-  orders    Order[]
+model Payment {
+  id        String   @id @default(cuid())
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id])
+  amount    Int
+  method    String // CASH | TRANSFER | CARD
+  createdAt DateTime @default(now())
 
-  @@index([tableId])
+  @@index([sessionId])
 }

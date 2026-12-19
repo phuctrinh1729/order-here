@@ -6,6 +6,7 @@ export const config = {
     "/admin/:path*",
     "/kitchen/:path*",
     "/cashier/:path*",
+    "/bills/:path*",
     "/api/menu/:path*",
     "/api/orders/:path*",
     "/api/cashier/:path*",
