@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isSessionExpired } from "@/lib/session";
+import { notify } from "@/lib/realtime";
 
 const RATE_WINDOW_MS = 2 * 60 * 1000;
 const RATE_MAX_ORDERS = 5;
 
-const bad = (error: string, status = 400) =>
-  NextResponse.json({ error }, { status });
+const bad = (error: string, status = 400, extra: object = {}) =>
+  NextResponse.json({ error, ...extra }, { status });
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -22,54 +23,26 @@ export async function POST(req: Request) {
     return bad("Đơn không hợp lệ");
   }
 
-  const table = await prisma.restaurantTable.findUnique({ where: { number } });
+  const ids = items.map((i: any) => String(i.menuItemId));
+
+  // Lượt 1: lấy bàn, phiên và menu cùng lúc
+  const [table, existing, menu] = await Promise.all([
+    prisma.restaurantTable.findUnique({ where: { number } }),
+    prisma.session.findUnique({ where: { id: sessionId } }),
+    prisma.menuItem.findMany({ where: { id: { in: ids }, available: true } }),
+  ]);
+
   if (!table) return bad("Bàn không tồn tại", 404);
-
-  // Kiểm tra hoặc tạo phiên
-  const existing = await prisma.session.findUnique({
-    where: { id: sessionId },
-  });
-  let session: { id: string };
-  if (existing) {
-    if (existing.tableId !== table.id) return bad("Phiên không thuộc bàn này");
-    if (isSessionExpired(existing)) {
-      return NextResponse.json(
-        {
-          error: "Phiên đã hết hạn, vui lòng quét lại mã QR",
-          code: "SESSION_EXPIRED",
-        },
-        { status: 410 },
-      );
-    }
-    session = await prisma.session.update({
-      where: { id: sessionId },
-      data: { lastActiveAt: new Date() },
-    });
-  } else {
-    session = await prisma.session.create({
-      data: { id: sessionId, tableId: table.id },
+  if (existing && existing.tableId !== table.id) {
+    return bad("Phiên không thuộc bàn này");
+  }
+  if (existing && isSessionExpired(existing)) {
+    return bad("Phiên đã hết hạn, vui lòng quét lại mã QR", 410, {
+      code: "SESSION_EXPIRED",
     });
   }
 
-  // Chống spam
-  const recent = await prisma.order.count({
-    where: {
-      tableId: table.id,
-      createdAt: { gte: new Date(Date.now() - RATE_WINDOW_MS) },
-    },
-  });
-  if (recent >= RATE_MAX_ORDERS) {
-    return bad("Bạn vừa gửi nhiều đơn, vui lòng gọi nhân viên", 429);
-  }
-
-  // Lấy giá từ database
-  const menu = await prisma.menuItem.findMany({
-    where: {
-      id: { in: items.map((i: any) => String(i.menuItemId)) },
-      available: true,
-    },
-  });
-
+  // Kiểm tra món ngay trên dữ liệu đã có, không cần truy vấn thêm
   const lines: { name: string; price: number; qty: number }[] = [];
   for (const i of items) {
     const m = menu.find((x) => x.id === i.menuItemId);
@@ -79,9 +52,31 @@ export async function POST(req: Request) {
     }
     lines.push({ name: m.name, price: m.price, qty });
   }
-
   const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
 
+  // Lượt 2: kiểm tra spam, và tạo hoặc gia hạn phiên cùng lúc
+  const [recent] = await Promise.all([
+    prisma.order.count({
+      where: {
+        tableId: table.id,
+        createdAt: { gte: new Date(Date.now() - RATE_WINDOW_MS) },
+      },
+    }),
+  ]);
+  if (recent >= RATE_MAX_ORDERS) {
+    return bad("Bạn vừa gửi nhiều đơn, vui lòng gọi nhân viên", 429);
+  }
+
+  const session = existing
+    ? await prisma.session.update({
+        where: { id: sessionId },
+        data: { lastActiveAt: new Date() },
+      })
+    : await prisma.session.create({
+        data: { id: sessionId, tableId: table.id },
+      });
+
+  // Lượt 3: tạo đơn
   const order = await prisma.order.create({
     data: {
       tableId: table.id,
@@ -91,6 +86,9 @@ export async function POST(req: Request) {
       items: { create: lines },
     },
   });
+
+  // Không chờ realtime, lỗi realtime không làm khách phải đợi
+  void notify("order.created");
 
   return NextResponse.json({ id: order.id, total }, { status: 201 });
 }

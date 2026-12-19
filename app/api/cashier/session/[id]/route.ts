@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { METHOD_VALUES } from "@/lib/bills";
+import { notify } from "@/lib/realtime";
 
 export async function POST(
   req: Request,
@@ -57,6 +58,6 @@ export async function POST(
       data: { closedAt: new Date() },
     }),
   ]);
-
+  await notify("payment.created");
   return NextResponse.json({ amount, method });
 }

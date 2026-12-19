@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { timeVN } from "@/lib/bills";
+import { useRealtime } from "@/components/useRealtime";
 
 type Order = {
   id: string;
@@ -39,9 +40,11 @@ export default function Kitchen() {
       })
       .catch(() => {});
 
+  useRealtime(["order.created", "order.status"], load);
+
   useEffect(() => {
     load();
-    const timer = setInterval(load, 5000);
+    const timer = setInterval(load, 30000);
     return () => clearInterval(timer);
   }, []);
 

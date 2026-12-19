@@ -120,6 +120,8 @@ export default function MenuOrder({
 
   return (
     <main className="mx-auto max-w-md p-4 pb-56">
+      <AutoRefresh />
+
       <header className="mb-4">
         <h1 className="text-xl font-bold">Thực đơn</h1>
         <p className="text-sm text-gray-500">Bàn {tableNumber}</p>
@@ -147,7 +149,6 @@ export default function MenuOrder({
 
       {myOrders.length > 0 && (
         <section className="mb-6 rounded-lg border border-orange-200 bg-orange-50 p-3">
-          <AutoRefresh />
           <h2 className="mb-2 font-semibold">Đơn của bạn</h2>
           <div className="space-y-3">
             {myOrders.map((o, idx) => (

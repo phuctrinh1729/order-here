@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { notify } from "@/lib/realtime";
 
 const NEXT_STATUS: Record<string, string> = {
   NEW: "PREPARING",
@@ -26,5 +27,6 @@ export async function PATCH(
     data:
       next === "DONE" ? { status: next, doneAt: new Date() } : { status: next },
   });
+  await notify("order.status");
   return NextResponse.json(updated);
 }

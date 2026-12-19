@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { METHOD_LABEL, dayRange, todayVN, timeVN, vnd } from "@/lib/bills";
-
+import AutoRefresh from "@/components/AutoRefresh";
 export const dynamic = "force-dynamic";
 
 export default async function BillsPage({
@@ -67,6 +67,7 @@ export default async function BillsPage({
 
   return (
     <main className="mx-auto max-w-4xl p-4">
+      <AutoRefresh />
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Hóa đơn</h1>
         <Link href="/cashier" className="text-sm text-orange-600 underline">

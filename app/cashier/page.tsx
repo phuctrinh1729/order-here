@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRealtime } from "@/components/useRealtime";
 
 type Item = { id: string; name: string; qty: number; price: number };
 type Order = { id: string; status: string; items: Item[] };
@@ -29,10 +30,11 @@ export default function Cashier() {
       .then((r) => (r.ok ? r.json() : []))
       .then(setSessions)
       .catch(() => {});
+  useRealtime(["order.created", "order.status", "payment.created"], load);
 
   useEffect(() => {
     load();
-    const timer = setInterval(load, 5000);
+    const timer = setInterval(load, 30000);
     return () => clearInterval(timer);
   }, []);
 
