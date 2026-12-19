@@ -1,0 +1,24 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+const NEXT_STATUS: Record<string, string> = {
+  NEW: "PREPARING",
+  PREPARING: "DONE",
+  DONE: "PAID",
+};
+
+export async function PATCH(_: Request, { params }: { params: { id: string } }) {
+  const order = await prisma.order.findUnique({ where: { id: params.id } });
+  if (!order) return NextResponse.json({ error: "Không tìm thấy đơn" }, { status: 404 });
+
+  const next = NEXT_STATUS[order.status];
+  if (!next) {
+    return NextResponse.json({ error: "Đơn đã hoàn tất" }, { status: 400 });
+  }
+
+  const updated = await prisma.order.update({
+    where: { id: params.id },
+    data: { status: next },
+  });
+  return NextResponse.json(updated);
+}

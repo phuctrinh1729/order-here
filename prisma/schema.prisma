@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model MenuItem {
+  id        String  @id @default(cuid())
+  name      String
+  price     Int // VND
+  category  String
+  available Boolean @default(true)
+}
+
+model RestaurantTable {
+  id       String    @id @default(cuid())
+  number   Int       @unique
+  orders   Order[]
+  sessions Session[]
+}
+
+model Order {
+  id        String          @id @default(cuid())
+  tableId   String
+  table     RestaurantTable @relation(fields: [tableId], references: [id])
+  status    String          @default("NEW") // NEW | PREPARING | DONE | PAID
+  note      String?
+  total     Int
+  createdAt DateTime        @default(now())
+  items     OrderItem[]
+  sessionId String?
+  session   Session?        @relation(fields: [sessionId], references: [id])
+}
+
+model OrderItem {
+  id      String @id @default(cuid())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  name    String // lưu tên & giá tại thời điểm đặt
+  price   Int
+  qty     Int
+}
+
+model Session {
+  id        String          @id
+  tableId   String
+  table     RestaurantTable @relation(fields: [tableId], references: [id])
+  createdAt DateTime        @default(now())
+  orders    Order[]
+
+  @@index([tableId])
+}
