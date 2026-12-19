@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isSessionExpired } from "@/lib/session";
 
 const RATE_WINDOW_MS = 2 * 60 * 1000;
 const RATE_MAX_ORDERS = 5;
@@ -24,14 +25,33 @@ export async function POST(req: Request) {
   const table = await prisma.restaurantTable.findUnique({ where: { number } });
   if (!table) return bad("Bàn không tồn tại", 404);
 
-  // Tạo phiên nếu chưa có. Nếu phiên thuộc bàn khác thì từ chối
-  const session = await prisma.session.upsert({
+  // Kiểm tra hoặc tạo phiên
+  const existing = await prisma.session.findUnique({
     where: { id: sessionId },
-    update: {},
-    create: { id: sessionId, tableId: table.id },
   });
-  if (session.tableId !== table.id) return bad("Phiên không thuộc bàn này");
+  let session: { id: string };
+  if (existing) {
+    if (existing.tableId !== table.id) return bad("Phiên không thuộc bàn này");
+    if (isSessionExpired(existing)) {
+      return NextResponse.json(
+        {
+          error: "Phiên đã hết hạn, vui lòng quét lại mã QR",
+          code: "SESSION_EXPIRED",
+        },
+        { status: 410 },
+      );
+    }
+    session = await prisma.session.update({
+      where: { id: sessionId },
+      data: { lastActiveAt: new Date() },
+    });
+  } else {
+    session = await prisma.session.create({
+      data: { id: sessionId, tableId: table.id },
+    });
+  }
 
+  // Chống spam
   const recent = await prisma.order.count({
     where: {
       tableId: table.id,
@@ -42,6 +62,7 @@ export async function POST(req: Request) {
     return bad("Bạn vừa gửi nhiều đơn, vui lòng gọi nhân viên", 429);
   }
 
+  // Lấy giá từ database
   const menu = await prisma.menuItem.findMany({
     where: {
       id: { in: items.map((i: any) => String(i.menuItemId)) },
@@ -74,7 +95,6 @@ export async function POST(req: Request) {
   return NextResponse.json({ id: order.id, total }, { status: 201 });
 }
 
-// Màn hình bếp: lấy các đơn chưa xong
 export async function GET() {
   const orders = await prisma.order.findMany({
     where: { status: { in: ["NEW", "PREPARING"] } },

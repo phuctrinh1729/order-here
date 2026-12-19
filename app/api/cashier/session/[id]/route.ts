@@ -46,12 +46,15 @@ export async function POST(
 
   const amount = unpaid.reduce((sum, o) => sum + o.total, 0);
 
-  // Ghi bản ghi thanh toán và đánh dấu đơn đã trả trong cùng một giao dịch
   await prisma.$transaction([
     prisma.payment.create({ data: { sessionId: session.id, amount, method } }),
     prisma.order.updateMany({
       where: { sessionId: session.id, status: { not: "PAID" } },
       data: { status: "PAID" },
+    }),
+    prisma.session.update({
+      where: { id: session.id },
+      data: { closedAt: new Date() },
     }),
   ]);
 

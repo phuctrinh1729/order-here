@@ -23,12 +23,14 @@ model RestaurantTable {
 }
 
 model Session {
-  id        String          @id
-  tableId   String
-  table     RestaurantTable @relation(fields: [tableId], references: [id])
-  createdAt DateTime        @default(now())
-  orders    Order[]
-  payments  Payment[]
+  id           String          @id
+  tableId      String
+  table        RestaurantTable @relation(fields: [tableId], references: [id])
+  createdAt    DateTime        @default(now())
+  lastActiveAt DateTime        @default(now())
+  closedAt     DateTime?
+  orders       Order[]
+  payments     Payment[]
 
   @@index([tableId])
 }

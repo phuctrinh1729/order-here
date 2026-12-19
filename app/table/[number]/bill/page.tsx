@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import { timeVN } from "@/lib/bills";
-import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import AutoRefresh from "@/components/AutoRefresh";
+import { isSessionExpired } from "@/lib/session";
+import { timeVN, vnd } from "@/lib/bills";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +48,7 @@ export default async function BillPage({
     );
   }
 
+  const expired = isSessionExpired(session);
   const total = session.orders.reduce((s, o) => s + o.total, 0);
 
   return (
@@ -58,6 +59,13 @@ export default async function BillPage({
         <h1 className="text-xl font-bold">Hóa đơn</h1>
         <p className="text-sm text-gray-500">Bàn {number}</p>
       </header>
+
+      {expired && (
+        <div className="mb-4 rounded bg-yellow-100 p-3 text-sm text-yellow-900">
+          Phiên này đã hết hạn nên bạn không thể gọi thêm món. Nếu muốn gọi món
+          mới, hãy quét lại mã QR trên bàn.
+        </div>
+      )}
 
       {session.orders.length === 0 ? (
         <p className="py-10 text-center text-gray-500">
@@ -79,7 +87,7 @@ export default async function BillPage({
                     <span>
                       {it.qty} × {it.name}
                     </span>
-                    <span>{(it.qty * it.price).toLocaleString("vi-VN")} đ</span>
+                    <span>{vnd(it.qty * it.price)}</span>
                   </li>
                 ))}
               </ul>
@@ -89,14 +97,14 @@ export default async function BillPage({
                 </p>
               )}
               <p className="mt-2 border-t pt-2 text-right text-sm font-medium">
-                Đơn này: {o.total.toLocaleString("vi-VN")} đ
+                Đơn này: {vnd(o.total)}
               </p>
             </section>
           ))}
 
           <div className="flex justify-between border-t-2 pt-4 text-lg font-bold">
             <span>Tổng cộng</span>
-            <span>{total.toLocaleString("vi-VN")} đ</span>
+            <span>{vnd(total)}</span>
           </div>
           <p className="mt-3 text-sm text-gray-500">
             Vui lòng thanh toán tại quầy. Nhân viên sẽ xác nhận sau khi khách
@@ -105,16 +113,18 @@ export default async function BillPage({
         </>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 border-t bg-white p-4">
-        <div className="mx-auto max-w-md">
-          <Link
-            href={`/table/${number}?s=${sid}`}
-            className="block rounded bg-gray-900 py-3 text-center font-semibold text-white"
-          >
-            Gọi thêm món
-          </Link>
+      {!expired && (
+        <div className="fixed inset-x-0 bottom-0 border-t bg-white p-4">
+          <div className="mx-auto max-w-md">
+            <a
+              href={`/table/${number}?s=${sid}`}
+              className="block rounded bg-gray-900 py-3 text-center font-semibold text-white"
+            >
+              Gọi thêm món
+            </a>
+          </div>
         </div>
-      </div>
+      )}
     </main>
   );
 }

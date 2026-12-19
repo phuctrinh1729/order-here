@@ -87,6 +87,15 @@ export default function MenuOrder({
         setCart({});
         setNote("");
         setMessage({ type: "ok", text: "Đã gửi đơn! Bếp đang chuẩn bị món." });
+      } else if (data.code === "SESSION_EXPIRED") {
+        setMessage({
+          type: "err",
+          text: "Phiên đã hết hạn. Đang chuyển sang phiên mới...",
+        });
+        // Tải lại trang gốc, useEffect sẽ tạo mã phiên mới
+        setTimeout(() => {
+          window.location.href = window.location.pathname;
+        }, 1500);
       } else {
         setMessage({ type: "err", text: data.error ?? "Không gửi được đơn" });
       }
