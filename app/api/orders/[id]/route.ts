@@ -7,9 +7,14 @@ const NEXT_STATUS: Record<string, string> = {
   DONE: "PAID",
 };
 
-export async function PATCH(_: Request, { params }: { params: { id: string } }) {
+export async function PATCH(
+  _: Request,
+  { params }: { params: { id: string } },
+) {
   const order = await prisma.order.findUnique({ where: { id: params.id } });
-  if (!order) return NextResponse.json({ error: "Không tìm thấy đơn" }, { status: 404 });
+  if (!order) {
+    return NextResponse.json({ error: "Không tìm thấy đơn" }, { status: 404 });
+  }
 
   const next = NEXT_STATUS[order.status];
   if (!next) {
@@ -18,7 +23,8 @@ export async function PATCH(_: Request, { params }: { params: { id: string } }) 
 
   const updated = await prisma.order.update({
     where: { id: params.id },
-    data: { status: next },
+    data:
+      next === "DONE" ? { status: next, doneAt: new Date() } : { status: next },
   });
   return NextResponse.json(updated);
 }

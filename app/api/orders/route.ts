@@ -96,8 +96,14 @@ export async function POST(req: Request) {
 }
 
 export async function GET() {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const orders = await prisma.order.findMany({
-    where: { status: { in: ["NEW", "PREPARING"] } },
+    where: {
+      OR: [
+        { status: { in: ["NEW", "PREPARING"] } },
+        { status: "DONE", doneAt: { gte: since } },
+      ],
+    },
     include: { items: true, table: true },
     orderBy: { createdAt: "asc" },
   });

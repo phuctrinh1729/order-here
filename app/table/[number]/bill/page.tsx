@@ -3,14 +3,9 @@ import { prisma } from "@/lib/prisma";
 import AutoRefresh from "@/components/AutoRefresh";
 import { isSessionExpired } from "@/lib/session";
 import { timeVN, vnd } from "@/lib/bills";
+import OrderProgress from "@/components/OrderProgress";
 
 export const dynamic = "force-dynamic";
-
-const STATUS_LABEL: Record<string, string> = {
-  NEW: "Đang chờ",
-  PREPARING: "Đang làm",
-  DONE: "Đã xong",
-};
 
 export default async function BillPage({
   params,
@@ -76,10 +71,11 @@ export default async function BillPage({
           {session.orders.map((o, idx) => (
             <section key={o.id} className="mb-5 rounded-lg border p-3">
               <div className="mb-2 flex justify-between text-sm text-gray-500">
-                <span>
-                  Đơn {idx + 1} · {STATUS_LABEL[o.status] ?? o.status}
-                </span>
+                <span>Đơn {idx + 1}</span>
                 <span>{timeVN(o.createdAt)}</span>
+              </div>
+              <div className="mb-3">
+                <OrderProgress status={o.status} />
               </div>
               <ul className="space-y-1">
                 {o.items.map((it) => (

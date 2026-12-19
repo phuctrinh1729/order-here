@@ -2,13 +2,24 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import AutoRefresh from "@/components/AutoRefresh";
+import OrderProgress from "@/components/OrderProgress";
+import { vnd } from "@/lib/bills";
 
 type MenuItem = { id: string; name: string; price: number; category: string };
 
+export type MyOrder = {
+  id: string;
+  status: string;
+  total: number;
+  createdAt: string;
+  doneAt: string | null;
+  items: { id: string; name: string; qty: number }[];
+};
+
 const NOTE_MAX = 200;
 
-// Tạo mã phiên. randomUUID không có sẵn khi mở qua http (ví dụ IP trong LAN),
-// nên cần nhánh dự phòng
+// Tạo mã phiên. randomUUID không có khi mở qua http (ví dụ IP trong LAN)
 function newId(): string {
   const c = globalThis.crypto as Crypto | undefined;
   if (c && typeof c.randomUUID === "function") return c.randomUUID();
@@ -23,9 +34,11 @@ function newId(): string {
 export default function MenuOrder({
   tableNumber,
   menu,
+  myOrders = [],
 }: {
   tableNumber: number;
   menu: MenuItem[];
+  myOrders?: MyOrder[];
 }) {
   const router = useRouter();
   const sid = useSearchParams().get("s");
@@ -92,7 +105,6 @@ export default function MenuOrder({
           type: "err",
           text: "Phiên đã hết hạn. Đang chuyển sang phiên mới...",
         });
-        // Tải lại trang gốc, useEffect sẽ tạo mã phiên mới
         setTimeout(() => {
           window.location.href = window.location.pathname;
         }, 1500);
@@ -133,6 +145,27 @@ export default function MenuOrder({
         </p>
       )}
 
+      {myOrders.length > 0 && (
+        <section className="mb-6 rounded-lg border border-orange-200 bg-orange-50 p-3">
+          <AutoRefresh />
+          <h2 className="mb-2 font-semibold">Đơn của bạn</h2>
+          <div className="space-y-3">
+            {myOrders.map((o, idx) => (
+              <div key={o.id} className="rounded bg-white p-3">
+                <div className="mb-2 flex justify-between text-sm">
+                  <span className="font-medium">Đơn {idx + 1}</span>
+                  <span className="text-gray-500">{vnd(o.total)}</span>
+                </div>
+                <OrderProgress status={o.status} />
+                <p className="mt-2 text-xs text-gray-600">
+                  {o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {categories.map(([category, items]) => (
         <section key={category} className="mb-6">
           <h2 className="mb-2 font-semibold text-orange-600">{category}</h2>
@@ -143,9 +176,7 @@ export default function MenuOrder({
             >
               <div>
                 <p className="font-medium">{m.name}</p>
-                <p className="text-sm text-gray-500">
-                  {m.price.toLocaleString("vi-VN")} đ
-                </p>
+                <p className="text-sm text-gray-500">{vnd(m.price)}</p>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -194,9 +225,7 @@ export default function MenuOrder({
             onClick={submit}
             className="w-full rounded bg-orange-500 py-3 font-semibold text-white disabled:opacity-40"
           >
-            {loading
-              ? "Đang gửi..."
-              : `Gửi đơn · ${total.toLocaleString("vi-VN")} đ`}
+            {loading ? "Đang gửi..." : `Gửi đơn · ${vnd(total)}`}
           </button>
         </div>
       </div>

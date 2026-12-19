@@ -43,6 +43,7 @@ model Order {
   note      String?
   total     Int
   createdAt DateTime        @default(now())
+  doneAt    DateTime?
   items     OrderItem[]
   sessionId String?
   session   Session?        @relation(fields: [sessionId], references: [id])
