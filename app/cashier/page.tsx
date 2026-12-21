@@ -64,10 +64,10 @@ export default function Cashier() {
     <main className="mx-auto max-w-3xl p-4">
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Thu ngân</h1>
-        <LogoutButton />
         <Link href="/bills" className="text-sm text-orange-600 underline">
           Xem tất cả hóa đơn
         </Link>
+        <LogoutButton />
       </div>
 
       {message && (

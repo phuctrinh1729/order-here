@@ -79,7 +79,7 @@ export default function Kitchen() {
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-2xl font-bold">Màn hình bếp</h1>
         <LogoutButton />
-        <label className="text-sm">
+        {/* <label className="text-sm">
           Ẩn đơn đã xong sau (phút, 0 = không ẩn)
           <input
             type="number"
@@ -89,7 +89,7 @@ export default function Kitchen() {
             onChange={(e) => changeHide(Number(e.target.value))}
             className="ml-2 w-20 rounded border px-2 py-1"
           />
-        </label>
+        </label> */}
       </header>
 
       <div className="mb-4 flex gap-2">

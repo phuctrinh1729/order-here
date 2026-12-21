@@ -2,6 +2,7 @@
 
 import LogoutButton from "@/components/LogoutButton";
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 
 type Item = {
   id: string;
@@ -91,8 +92,36 @@ export default function Admin() {
 
   return (
     <main className="mx-auto max-w-5xl p-4">
-      <h1 className="mb-6 text-2xl font-bold">Quản lý thực đơn</h1>
-      <LogoutButton />
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Quản lý thực đơn</h1>
+        <LogoutButton />
+      </div>
+      <nav className="mb-6 flex flex-wrap gap-2">
+        <Link
+          href="/admin/users"
+          className="rounded border px-3 py-2 text-sm font-semibold"
+        >
+          Quản lý tài khoản nhân viên
+        </Link>
+        <Link
+          href="/kitchen"
+          className="rounded border px-3 py-2 text-sm font-semibold"
+        >
+          Màn hình bếp
+        </Link>
+        <Link
+          href="/cashier"
+          className="rounded border px-3 py-2 text-sm font-semibold"
+        >
+          Thu ngân
+        </Link>
+        <Link
+          href="/bills"
+          className="rounded border px-3 py-2 text-sm font-semibold"
+        >
+          Danh sách hóa đơn
+        </Link>
+      </nav>
 
       <div className="grid gap-6 md:grid-cols-[320px_1fr]">
         {/* Form thêm / sửa */}
