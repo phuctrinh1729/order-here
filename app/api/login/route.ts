@@ -1,27 +1,42 @@
 import { NextResponse } from "next/server";
-import { COOKIE, makeToken } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { verifyPassword } from "@/lib/password";
+import { COOKIE, signSession, type Role } from "@/lib/auth";
 
 export async function POST(req: Request) {
   const { user, password } = await req.json().catch(() => ({}));
+  const username = String(user ?? "")
+    .trim()
+    .toLowerCase();
+  const account = username
+    ? await prisma.user.findUnique({ where: { username } })
+    : null;
 
-  if (
-    !process.env.ADMIN_PASSWORD ||
-    user !== (process.env.ADMIN_USER ?? "admin") ||
-    password !== process.env.ADMIN_PASSWORD
-  ) {
+  const valid =
+    !!account &&
+    account.active &&
+    (await verifyPassword(String(password ?? ""), account.passwordHash));
+
+  if (!account || !valid) {
     return NextResponse.json(
       { error: "Sai tài khoản hoặc mật khẩu" },
       { status: 401 },
     );
   }
 
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set(COOKIE, await makeToken(), {
+  const token = await signSession({
+    id: account.id,
+    u: account.username,
+    r: account.role as Role,
+  });
+
+  const res = NextResponse.json({ ok: true, role: account.role });
+  res.cookies.set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 12, // 12 giờ
+    maxAge: 12 * 3600,
   });
   return res;
 }

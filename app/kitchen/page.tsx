@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { timeVN } from "@/lib/bills";
 import { useRealtime } from "@/components/useRealtime";
+import LogoutButton from "@/components/LogoutButton";
 
 type Order = {
   id: string;
@@ -77,6 +78,7 @@ export default function Kitchen() {
     <main className="mx-auto max-w-5xl p-4">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-2xl font-bold">Màn hình bếp</h1>
+        <LogoutButton />
         <label className="text-sm">
           Ẩn đơn đã xong sau (phút, 0 = không ẩn)
           <input

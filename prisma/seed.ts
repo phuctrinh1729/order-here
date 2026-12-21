@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { hashPassword } from "../lib/password";
 
 const prisma = new PrismaClient();
 
@@ -32,6 +33,25 @@ async function main() {
     console.log(`Đã thêm ${sampleMenu.length} món mẫu`);
   } else {
     console.log("Menu đã có dữ liệu, bỏ qua seed món");
+  }
+
+  const userCount = await prisma.user.count();
+  if (userCount === 0) {
+    const username = (process.env.ADMIN_USER ?? "admin").toLowerCase();
+    const password = process.env.ADMIN_PASSWORD;
+    if (!password || password.length < 8) {
+      throw new Error(
+        "Cần ADMIN_PASSWORD (tối thiểu 8 ký tự) để tạo tài khoản đầu tiên",
+      );
+    }
+    await prisma.user.create({
+      data: {
+        username,
+        passwordHash: await hashPassword(password),
+        role: "ADMIN",
+      },
+    });
+    console.log(`Đã tạo tài khoản chủ quán: ${username}`);
   }
 
   console.log(`Đã chuẩn bị ${TABLE_COUNT} bàn (số 1 - ${TABLE_COUNT})`);

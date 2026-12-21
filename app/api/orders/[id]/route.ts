@@ -17,6 +17,13 @@ export async function PATCH(
     return NextResponse.json({ error: "Không tìm thấy đơn" }, { status: 404 });
   }
 
+  if (order.status === "DONE") {
+    return NextResponse.json(
+      { error: "Chỉ thu ngân mới được đánh dấu đã thanh toán" },
+      { status: 403 },
+    );
+  }
+
   const next = NEXT_STATUS[order.status];
   if (!next) {
     return NextResponse.json({ error: "Đơn đã hoàn tất" }, { status: 400 });

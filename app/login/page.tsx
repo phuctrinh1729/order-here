@@ -19,17 +19,22 @@ export default function LoginPage() {
     });
     setLoading(false);
 
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
       setError(data.error ?? "Đăng nhập thất bại");
       return;
     }
 
-    // Chỉ cho chuyển hướng về đường dẫn nội bộ, tránh bị lợi dụng chuyển sang trang lạ
-    const params = new URLSearchParams(window.location.search);
-    const next = params.get("next") ?? "/admin";
+    const home: Record<string, string> = {
+      ADMIN: "/admin",
+      KITCHEN: "/kitchen",
+      CASHIER: "/cashier",
+    };
+    const next = new URLSearchParams(window.location.search).get("next");
     const safe =
-      next.startsWith("/") && !next.startsWith("//") ? next : "/admin";
+      next && next.startsWith("/") && !next.startsWith("//")
+        ? next
+        : (home[data.role] ?? "/");
     window.location.href = safe;
   }
 

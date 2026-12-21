@@ -1,5 +1,6 @@
 "use client";
 
+import LogoutButton from "@/components/LogoutButton";
 import { useEffect, useState, type FormEvent } from "react";
 
 type Item = {
@@ -91,13 +92,20 @@ export default function Admin() {
   return (
     <main className="mx-auto max-w-5xl p-4">
       <h1 className="mb-6 text-2xl font-bold">Quản lý thực đơn</h1>
+      <LogoutButton />
 
       <div className="grid gap-6 md:grid-cols-[320px_1fr]">
         {/* Form thêm / sửa */}
         <form onSubmit={save} className="h-fit space-y-3 rounded-lg border p-4">
-          <h2 className="font-semibold">{editId ? "Sửa món" : "Thêm món mới"}</h2>
+          <h2 className="font-semibold">
+            {editId ? "Sửa món" : "Thêm món mới"}
+          </h2>
 
-          {error && <p className="rounded bg-red-100 p-2 text-sm text-red-700">{error}</p>}
+          {error && (
+            <p className="rounded bg-red-100 p-2 text-sm text-red-700">
+              {error}
+            </p>
+          )}
 
           <label className="block text-sm">
             Tên món
@@ -135,7 +143,9 @@ export default function Admin() {
             <input
               type="checkbox"
               checked={form.available}
-              onChange={(e) => setForm({ ...form, available: e.target.checked })}
+              onChange={(e) =>
+                setForm({ ...form, available: e.target.checked })
+              }
             />
             Đang bán
           </label>
@@ -149,7 +159,11 @@ export default function Admin() {
               {saving ? "Đang lưu..." : editId ? "Cập nhật" : "Thêm món"}
             </button>
             {editId && (
-              <button type="button" onClick={reset} className="rounded border px-4 py-2">
+              <button
+                type="button"
+                onClick={reset}
+                className="rounded border px-4 py-2"
+              >
                 Hủy
               </button>
             )}
@@ -173,22 +187,32 @@ export default function Admin() {
                 <tr key={item.id} className="border-t">
                   <td className="p-3 font-medium">{item.name}</td>
                   <td className="p-3 text-gray-500">{item.category}</td>
-                  <td className="p-3 text-right">{item.price.toLocaleString("vi-VN")} đ</td>
+                  <td className="p-3 text-right">
+                    {item.price.toLocaleString("vi-VN")} đ
+                  </td>
                   <td className="p-3 text-center">
                     <button
                       onClick={() => toggleAvailable(item)}
                       className={`rounded-full px-3 py-1 text-xs ${
-                        item.available ? "bg-green-100 text-green-700" : "bg-gray-200 text-gray-600"
+                        item.available
+                          ? "bg-green-100 text-green-700"
+                          : "bg-gray-200 text-gray-600"
                       }`}
                     >
                       {item.available ? "Đang bán" : "Tạm hết"}
                     </button>
                   </td>
                   <td className="p-3 text-right whitespace-nowrap">
-                    <button onClick={() => startEdit(item)} className="mr-3 text-blue-600">
+                    <button
+                      onClick={() => startEdit(item)}
+                      className="mr-3 text-blue-600"
+                    >
                       Sửa
                     </button>
-                    <button onClick={() => remove(item)} className="text-red-600">
+                    <button
+                      onClick={() => remove(item)}
+                      className="text-red-600"
+                    >
                       Xóa
                     </button>
                   </td>
