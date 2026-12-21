@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 // Danh sách phiên còn đơn chưa thanh toán, nhóm theo phiên
 export async function GET() {
   const sessions = await prisma.session.findMany({

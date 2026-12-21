@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isSessionExpired } from "@/lib/session";
 import { notify } from "@/lib/realtime";
+export const dynamic = "force-dynamic";
 
 const RATE_WINDOW_MS = 2 * 60 * 1000;
 const RATE_MAX_ORDERS = 5;
